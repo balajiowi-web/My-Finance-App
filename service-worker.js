@@ -1,4 +1,4 @@
-const CACHE_NAME = "my-finance-ios-v1";
+const CACHE_NAME = "my-finance-ios-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

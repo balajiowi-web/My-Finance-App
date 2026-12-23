@@ -53,11 +53,27 @@ form{margin-top:10px}.hidden{display:none}.notice{font-size:12px;color:#667085;l
 
 <section id="transactions" class="screen">
 <h2>Income & expenses</h2>
+<div class="card">
+  <div class="label">CURRENT ACCOUNT BALANCE</div>
+  <div class="value green" id="currentBalance" style="font-size:28px">₹0</div>
+  <div class="mini">Opening balance + all income − all expenses</div>
+  <details style="margin-top:12px">
+    <summary style="font-size:13px;color:#176b87;font-weight:700;cursor:pointer">Set or correct opening balance</summary>
+    <label for="openingBalanceInput">Balance before the transactions recorded in this app (₹)</label>
+    <input id="openingBalanceInput" type="number" step="0.01" min="0" placeholder="Enter starting balance">
+    <button class="secondary" type="button" onclick="updateOpeningBalance()">Save opening balance</button>
+  </details>
+</div>
 <div class="card"><div class="row"><div><div class="label">Income this month</div><div class="value green" id="monthIncome">₹0</div></div><div><div class="label">Expenses this month</div><div class="value red" id="monthExpense2">₹0</div></div></div></div>
 <div class="card"><h3>Add transaction</h3><form id="txForm">
 <label>Type</label><select id="txType"><option>Expense</option><option>Income</option></select>
 <label>Description</label><input id="txDesc" required placeholder="e.g. Groceries, salary">
-<div class="row"><div><label>Amount (₹)</label><input id="txAmount" type="number" min="1" required></div><div><label>Date</label><input id="txDate" type="date" required></div></div>
+<div class="row"><div><label>Amount (₹)</label><input id="txAmount" type="number" min="0.01" step="0.01" required></div><div><label>Date</label><input id="txDate" type="date" required></div></div>
+<div class="card" style="background:#f3f6f9;padding:11px;margin:0 0 12px">
+  <div class="label">BALANCE AFTER THIS TRANSACTION</div>
+  <div class="value" id="balancePreview">₹0</div>
+  <div class="mini" id="balancePreviewNote">Enter an amount to preview the updated balance.</div>
+</div>
 <label>Category</label><select id="txCategory"><option>Food</option><option>Travel</option><option>Home</option><option>Utilities</option><option>Education</option><option>Medical</option><option>Shopping</option><option>Salary</option><option>Other</option></select>
 <button class="primary">Save transaction</button></form></div>
 <div class="card"><h3>All transactions</h3><div id="txList"></div></div>
@@ -119,17 +135,28 @@ form{margin-top:10px}.hidden{display:none}.notice{font-size:12px;color:#667085;l
 </main>
 <script>
 const KEY='myFinanceOfflineV1';
-let db=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"assets":[],"goals":[],"loan":null}');
+let db=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"assets":[],"goals":[],"loan":null,"openingBalance":0}');
+if(typeof db.openingBalance!=='number') db.openingBalance=0;
 const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:0});
 const today=new Date().toISOString().slice(0,10);document.getElementById('today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 document.getElementById('txDate').value=today;
 function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')});
-document.getElementById('txForm').onsubmit=e=>{e.preventDefault();db.transactions.unshift({id:Date.now(),type:txType.value,desc:txDesc.value,amount:+txAmount.value,date:txDate.value,category:txCategory.value});e.target.reset();txDate.value=today;save()};
+document.getElementById('txForm').onsubmit=e=>{e.preventDefault();const amount=Number(txAmount.value);if(!Number.isFinite(amount)||amount<=0){alert('Enter an amount greater than zero.');return}db.transactions.unshift({id:Date.now(),type:txType.value,desc:txDesc.value,amount,date:txDate.value,category:txCategory.value});e.target.reset();txDate.value=today;updateBalancePreview();save()};
+function currentBalance(){return Number(db.openingBalance||0)+db.transactions.reduce((sum,t)=>sum+(t.type==='Income'?1:-1)*Number(t.amount||0),0)}
+function updateOpeningBalance(){const v=Number(document.getElementById('openingBalanceInput').value);if(!Number.isFinite(v)||v<0){alert('Enter a valid opening balance.');return}db.openingBalance=v;save();alert('Opening balance saved.')}
+function updateBalancePreview(){const amount=Number(document.getElementById('txAmount').value||0),type=document.getElementById('txType').value,preview=currentBalance()+(type==='Income'?amount:-amount),el=document.getElementById('balancePreview'),note=document.getElementById('balancePreviewNote');el.textContent=money(preview);el.className='value '+(preview<0?'red':'green');note.textContent=amount>0?(type==='Income'?'This amount will be added to your current balance.':'This amount will be deducted from your current balance.'):'Enter an amount to preview the updated balance.'}
+document.getElementById('txAmount').addEventListener('input',updateBalancePreview);
+document.getElementById('txType').addEventListener('change',updateBalancePreview);
 document.getElementById('assetForm').onsubmit=e=>{e.preventDefault();db.assets.push({id:Date.now(),name:assetName.value,type:assetType.value,value:+assetValue.value});e.target.reset();save()};
 document.getElementById('goalForm').onsubmit=e=>{e.preventDefault();db.goals.push({id:Date.now(),name:goalName.value,target:+goalTarget.value,current:+goalCurrent.value,date:goalDate.value});e.target.reset();save()};
 function del(kind,id){if(confirm('Delete this item?')){db[kind]=db[kind].filter(x=>x.id!==id);save()}}
 function render(){
+ const balance=currentBalance();
+ const balanceEl=document.getElementById('currentBalance');
+ if(balanceEl){balanceEl.textContent=money(balance);balanceEl.className='value '+(balance<0?'red':'green');}
+ const openingInput=document.getElementById('openingBalanceInput');
+ if(openingInput && document.activeElement!==openingInput) openingInput.value=Number(db.openingBalance||0);
  const assets=db.assets.reduce((s,a)=>s+a.value,0),loan=db.loan?db.loan.principal:0,liabilities=loan;
  document.getElementById('totalAssets').textContent=money(assets);document.getElementById('totalLiabilities').textContent=money(liabilities);document.getElementById('netWorth').textContent=money(assets-liabilities);
  const month=today.slice(0,7),tx=db.transactions.filter(t=>t.date.slice(0,7)===month),inc=tx.filter(t=>t.type==='Income').reduce((s,t)=>s+t.amount,0),exp=tx.filter(t=>t.type==='Expense').reduce((s,t)=>s+t.amount,0);
@@ -157,8 +184,8 @@ function calcFund(which){
 }
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-finance-backup-'+today+'.json';a.click();URL.revokeObjectURL(a.href)}
 function restoreData(){let f=restoreFile.files[0];if(!f){alert('Choose a backup file first.');return}let rd=new FileReader();rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!x.transactions||!x.assets||!x.goals)throw 0;db=x;save();alert('Backup restored.')}catch(e){alert('Invalid backup file.')}};rd.readAsText(f)}
-function resetData(){if(confirm('Delete all locally stored finance data?')){db={transactions:[],assets:[],goals:[],loan:null};save();location.reload()}}
-render();
+function resetData(){if(confirm('Delete all locally stored finance data?')){db={transactions:[],assets:[],goals:[],loan:null,openingBalance:0};save();location.reload()}}
+render();updateBalancePreview();
 // Install the offline app shell after the first successful HTTPS visit.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
