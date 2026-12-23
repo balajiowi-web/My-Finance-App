@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#102a43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Finance">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<title>My Finance</title>
+<style>
+:root{--navy:#102a43;--blue:#176b87;--bg:#f3f6f9;--card:#fff;--muted:#667085;--green:#16845b;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#172b4d;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--navy);color:white;padding:20px 17px 16px;position:sticky;top:0;z-index:5}
+header small{opacity:.75}header h1{font-size:22px;margin:4px 0}
+nav{display:flex;overflow:auto;background:#fff;position:sticky;top:78px;z-index:4;border-bottom:1px solid #e5eaf0}
+nav button{border:0;background:white;padding:13px 15px;white-space:nowrap;color:#52606d;font-weight:600}
+nav button.active{color:var(--blue);border-bottom:3px solid var(--blue)}
+main{padding:15px 15px calc(24px + env(safe-area-inset-bottom));max-width:760px;margin:auto}.screen{display:none}.screen.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--card);padding:15px;border-radius:14px;box-shadow:0 2px 8px #102a4310;margin-bottom:11px}
+.label{font-size:12px;color:var(--muted)}.value{font-size:21px;font-weight:700;margin-top:6px}.green{color:var(--green)}.red{color:var(--red)}
+h2{font-size:18px;margin:6px 0 13px}h3{font-size:15px;margin:0 0 10px}
+button.primary{background:var(--blue);color:white;border:0;padding:12px 15px;border-radius:10px;font-weight:700}
+button.secondary{background:#eaf2f6;color:var(--blue);border:0;padding:10px 12px;border-radius:9px;font-weight:600}
+input,select{width:100%;padding:12px;border:1px solid #d8e0e8;border-radius:9px;margin:5px 0 12px;background:white;font-size:15px}
+label{font-size:12px;color:var(--muted)}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #edf0f3}.item:last-child{border:0}
+.mini{font-size:12px;color:var(--muted)}.pill{font-size:11px;background:#eaf2f6;color:#176b87;padding:4px 7px;border-radius:20px}
+.progress{height:9px;background:#e8edf2;border-radius:20px;overflow:hidden;margin:9px 0}.progress span{display:block;height:100%;background:var(--green)}
+form{margin-top:10px}.hidden{display:none}.notice{font-size:12px;color:#667085;line-height:1.5}
+</style></head>
+<body>
+<header><small>PRIVATE • OFFLINE ON THIS DEVICE</small><h1>My Finance</h1><small id="today"></small></header>
+<nav id="tabs">
+<button class="active" data-tab="home">Overview</button><button data-tab="transactions">Expenses</button><button data-tab="assets">Assets</button><button data-tab="loan">Home loan</button><button data-tab="funds">PPF & EPF</button><button data-tab="goals">Goals</button><button data-tab="settings">Backup</button>
+</nav>
+<main>
+<section id="home" class="screen active">
+<h2>Financial snapshot</h2>
+<div class="grid">
+<div class="card"><div class="label">Total assets</div><div class="value" id="totalAssets">₹0</div></div>
+<div class="card"><div class="label">Total liabilities</div><div class="value" id="totalLiabilities">₹0</div></div>
+<div class="card"><div class="label">Net worth</div><div class="value green" id="netWorth">₹0</div></div>
+<div class="card"><div class="label">This month's expenses</div><div class="value" id="monthExpense">₹0</div></div>
+</div>
+<div class="card"><h3>Asset allocation</h3><div id="assetBreakdown" class="notice">Add assets to see your breakdown.</div></div>
+<div class="card"><h3>Recent transactions</h3><div id="recent"></div></div>
+<div class="card notice">All amounts are stored in this browser on this device. This prototype does not connect to banks or sync to cloud.</div>
+</section>
+
+<section id="transactions" class="screen">
+<h2>Income & expenses</h2>
+<div class="card"><div class="row"><div><div class="label">Income this month</div><div class="value green" id="monthIncome">₹0</div></div><div><div class="label">Expenses this month</div><div class="value red" id="monthExpense2">₹0</div></div></div></div>
+<div class="card"><h3>Add transaction</h3><form id="txForm">
+<label>Type</label><select id="txType"><option>Expense</option><option>Income</option></select>
+<label>Description</label><input id="txDesc" required placeholder="e.g. Groceries, salary">
+<div class="row"><div><label>Amount (₹)</label><input id="txAmount" type="number" min="1" required></div><div><label>Date</label><input id="txDate" type="date" required></div></div>
+<label>Category</label><select id="txCategory"><option>Food</option><option>Travel</option><option>Home</option><option>Utilities</option><option>Education</option><option>Medical</option><option>Shopping</option><option>Salary</option><option>Other</option></select>
+<button class="primary">Save transaction</button></form></div>
+<div class="card"><h3>All transactions</h3><div id="txList"></div></div>
+</section>
+
+<section id="assets" class="screen">
+<h2>Assets & investments</h2>
+<div class="card"><h3>Add an asset</h3><form id="assetForm">
+<label>Asset name</label><input id="assetName" required placeholder="e.g. Savings account, Mutual funds">
+<div class="row"><div><label>Type</label><select id="assetType"><option>Bank</option><option>PPF</option><option>EPF</option><option>Mutual funds</option><option>Stocks</option><option>Gold</option><option>Property</option><option>Other</option></select></div><div><label>Current value (₹)</label><input id="assetValue" type="number" min="0" required></div></div>
+<button class="primary">Add asset</button></form></div>
+<div class="card"><h3>Your assets</h3><div id="assetList"></div></div>
+</section>
+
+<section id="loan" class="screen">
+<h2>Home loan tracker</h2>
+<div class="card"><form id="loanForm">
+<label>Outstanding principal (₹)</label><input id="principal" type="number" min="0" value="0">
+<div class="row"><div><label>Annual interest (%)</label><input id="rate" type="number" step=".01" value="7.85"></div><div><label>Remaining months</label><input id="months" type="number" min="1" value="106"></div></div>
+<label>Monthly EMI (₹)</label><input id="emi" type="number" min="0" value="44578">
+<label>Extra monthly prepayment (₹)</label><input id="extra" type="number" min="0" value="0">
+<button class="primary" type="button" onclick="calcLoan()">Calculate loan projection</button>
+</form><div id="loanResult" class="notice">Enter your latest loan details and calculate.</div></div>
+<div class="card notice">Projection is an estimate using a constant interest rate and monthly payments. Actual bank schedules may differ due to rate resets, dates and charges.</div>
+</section>
+
+<section id="funds" class="screen">
+<h2>PPF & EPF tracker</h2>
+<div class="card"><h3>PPF</h3><form id="ppfForm">
+<label>Current balance (₹)</label><input id="ppfBalance" type="number" min="0" value="0">
+<label>Monthly contribution (₹)</label><input id="ppfMonthly" type="number" min="0" value="0">
+<label>Annual interest rate (%)</label><input id="ppfRate" type="number" step=".01" value="7.1">
+<button class="primary" type="button" onclick="calcFund('ppf')">Estimate 15-year value</button></form><div id="ppfResult" class="notice"></div></div>
+<div class="card"><h3>EPF</h3><form id="epfForm">
+<label>Current balance (₹)</label><input id="epfBalance" type="number" min="0" value="0">
+<label>Monthly contribution (employee + employer EPF share) (₹)</label><input id="epfMonthly" type="number" min="0" value="0">
+<label>Annual interest rate (%)</label><input id="epfRate" type="number" step=".01" value="8.25">
+<button class="primary" type="button" onclick="calcFund('epf')">Estimate 10-year value</button></form><div id="epfResult" class="notice"></div></div>
+<div class="notice">Rates are editable assumptions, not live or guaranteed rates. EPF employer pension (EPS) is not included unless entered separately.</div>
+</section>
+
+<section id="goals" class="screen">
+<h2>Financial goals</h2>
+<div class="card"><h3>Add a goal</h3><form id="goalForm">
+<label>Goal name</label><input id="goalName" required placeholder="e.g. Retirement fund">
+<div class="row"><div><label>Target amount (₹)</label><input id="goalTarget" type="number" min="1" required></div><div><label>Current savings (₹)</label><input id="goalCurrent" type="number" min="0" value="0"></div></div>
+<label>Target date</label><input id="goalDate" type="date">
+<button class="primary">Save goal</button></form></div>
+<div id="goalList"></div>
+</section>
+
+<section id="settings" class="screen">
+<h2>Backup & privacy</h2>
+<div class="card"><h3>Export your data</h3><p class="notice">Download an encrypted-by-device-independent JSON backup. Keep it somewhere private. The file itself is not password protected.</p><button class="primary" onclick="exportData()">Export backup</button></div>
+<div class="card"><h3>Restore backup</h3><input type="file" id="restoreFile" accept=".json,application/json"><button class="secondary" onclick="restoreData()">Restore selected backup</button></div>
+<div class="card"><h3>Reset prototype</h3><p class="notice">This permanently clears the data saved in this browser for this app.</p><button class="secondary" onclick="resetData()">Clear all local data</button></div>
+<div class="card notice"><b>Privacy:</b> This prototype stores information in browser local storage. Anyone with access to this device/browser profile may be able to access it. Do not enter bank passwords, card PINs or OTPs. Export backups are unencrypted.</div>
+</section>
+</main>
+<script>
+const KEY='myFinanceOfflineV1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"assets":[],"goals":[],"loan":null}');
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+const today=new Date().toISOString().slice(0,10);document.getElementById('today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('txDate').value=today;
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')});
+document.getElementById('txForm').onsubmit=e=>{e.preventDefault();db.transactions.unshift({id:Date.now(),type:txType.value,desc:txDesc.value,amount:+txAmount.value,date:txDate.value,category:txCategory.value});e.target.reset();txDate.value=today;save()};
+document.getElementById('assetForm').onsubmit=e=>{e.preventDefault();db.assets.push({id:Date.now(),name:assetName.value,type:assetType.value,value:+assetValue.value});e.target.reset();save()};
+document.getElementById('goalForm').onsubmit=e=>{e.preventDefault();db.goals.push({id:Date.now(),name:goalName.value,target:+goalTarget.value,current:+goalCurrent.value,date:goalDate.value});e.target.reset();save()};
+function del(kind,id){if(confirm('Delete this item?')){db[kind]=db[kind].filter(x=>x.id!==id);save()}}
+function render(){
+ const assets=db.assets.reduce((s,a)=>s+a.value,0),loan=db.loan?db.loan.principal:0,liabilities=loan;
+ document.getElementById('totalAssets').textContent=money(assets);document.getElementById('totalLiabilities').textContent=money(liabilities);document.getElementById('netWorth').textContent=money(assets-liabilities);
+ const month=today.slice(0,7),tx=db.transactions.filter(t=>t.date.slice(0,7)===month),inc=tx.filter(t=>t.type==='Income').reduce((s,t)=>s+t.amount,0),exp=tx.filter(t=>t.type==='Expense').reduce((s,t)=>s+t.amount,0);
+ document.getElementById('monthExpense').textContent=money(exp);document.getElementById('monthExpense2').textContent=money(exp);document.getElementById('monthIncome').textContent=money(inc);
+ document.getElementById('recent').innerHTML=db.transactions.slice(0,5).map(t=>`<div class="item"><span>${esc(t.desc)}<div class="mini">${t.date} · ${esc(t.category)}</div></span><b class="${t.type==='Income'?'green':'red'}">${t.type==='Income'?'+':'−'}${money(t.amount)}</b></div>`).join('')||'<span class="mini">No transactions yet.</span>';
+ const types={};db.assets.forEach(a=>types[a.type]=(types[a.type]||0)+a.value);
+ document.getElementById('assetBreakdown').innerHTML=Object.keys(types).map(k=>`<div class="item"><span>${esc(k)}</span><b>${money(types[k])}</b></div>`).join('')||'Add assets to see your breakdown.';
+ document.getElementById('txList').innerHTML=db.transactions.map(t=>`<div class="item"><span>${esc(t.desc)}<div class="mini">${t.date} · ${esc(t.category)}</div></span><span><b class="${t.type==='Income'?'green':'red'}">${money(t.amount)}</b><br><button class="secondary" onclick="del('transactions',${t.id})">Delete</button></span></div>`).join('')||'<span class="mini">No transactions recorded.</span>';
+ document.getElementById('assetList').innerHTML=db.assets.map(a=>`<div class="item"><span>${esc(a.name)}<div class="mini">${esc(a.type)}</div></span><span><b>${money(a.value)}</b><br><button class="secondary" onclick="del('assets',${a.id})">Delete</button></span></div>`).join('')||'<span class="mini">No assets recorded.</span>';
+ document.getElementById('goalList').innerHTML=db.goals.map(g=>{let p=Math.min(100,g.target?100*g.current/g.target:0);return `<div class="card"><b>${esc(g.name)}</b><div class="row mini"><span>${money(g.current)} saved</span><span>${money(g.target)} target</span></div><div class="progress"><span style="width:${p}%"></span></div><div class="mini">${p.toFixed(1)}% complete · ${g.date||'No target date'}</div><button class="secondary" onclick="del('goals',${g.id})">Delete</button></div>`}).join('')||'<div class="card mini">No goals yet.</div>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function calcLoan(){
+ let p=+principal.value,r=+rate.value/1200,n=+months.value,e=+emi.value,x=+extra.value;
+ if(!p||!n||!e){loanResult.textContent='Enter principal, tenure and EMI.';return}
+ let bal=p,m=0,totalInt=0;while(bal>0&&m<1200){let interest=bal*r,pay=Math.min(bal+interest,e+x);if(pay<=interest){loanResult.textContent='EMI does not cover monthly interest.';return}bal=Math.max(0,bal+interest-pay);totalInt+=interest;m++}
+ db.loan={principal:p,rate:+rate.value,months:n,emi:e,extra:x};save();
+ loanResult.innerHTML=`Estimated closure: <b>${m} months (${(m/12).toFixed(1)} years)</b><br>Estimated future interest: <b>${money(totalInt)}</b><br>Interest estimate assumes constant rate and payments.`;
+}
+function calcFund(which){
+ let b=+(which==='ppf'?ppfBalance.value:epfBalance.value),c=+(which==='ppf'?ppfMonthly.value:epfMonthly.value),r=+(which==='ppf'?ppfRate.value:epfRate.value)/1200,n=which==='ppf'?180:120,v=b;
+ for(let i=0;i<n;i++)v=v*(1+r)+c;
+ document.getElementById(which+'Result').innerHTML=`Estimated value: <b>${money(v)}</b><br>Assumes monthly contribution at month-end and fixed rate. Actual PPF/EPF interest calculations differ.`;
+ let existing=db.assets.find(a=>a.type.toLowerCase()===which);if(existing){existing.value=b}else db.assets.push({id:Date.now(),name:which.toUpperCase(),type:which.toUpperCase(),value:b});save();
+}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-finance-backup-'+today+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restoreData(){let f=restoreFile.files[0];if(!f){alert('Choose a backup file first.');return}let rd=new FileReader();rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!x.transactions||!x.assets||!x.goals)throw 0;db=x;save();alert('Backup restored.')}catch(e){alert('Invalid backup file.')}};rd.readAsText(f)}
+function resetData(){if(confirm('Delete all locally stored finance data?')){db={transactions:[],assets:[],goals:[],loan:null};save();location.reload()}}
+render();
+// Install the offline app shell after the first successful HTTPS visit.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+</script></body></html>
